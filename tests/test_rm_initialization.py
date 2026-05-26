@@ -2,8 +2,8 @@
 import os
 import pytest
 from unittest.mock import MagicMock, patch, mock_open
-import rhapsody
-from rhapsody.resource_manager.base import Node
+import rhapsody_rm
+from rhapsody_rm.base import Node
 
 # -----------------------------------------------------------------------------
 # Cobalt Initialization Tests
@@ -26,10 +26,10 @@ def test_cobalt_init_nodefile(tmp_path):
     with patch.dict(os.environ, env):
         # Mock os.cpu_count to mimic having specific number of cores on localhost
         with patch("os.cpu_count", return_value=16):
-            with patch("rhapsody.resource_manager.cobalt.Cobalt._check_nodes") as mock_check:
+            with patch("rhapsody_rm.cobalt.Cobalt._check_nodes") as mock_check:
                 mock_check.side_effect = lambda nodes: nodes
                 
-                rm = rhapsody.ResourceManager.get_instance("COBALT")
+                rm = rhapsody_rm.ResourceManager.get_instance("COBALT")
                 assert len(rm.node_list) == 3
                 assert rm.node_list[0].name == "node1"
                 assert rm.info.cores_per_node == 16
@@ -41,7 +41,7 @@ def test_cobalt_init_missing_env():
     with patch("os.cpu_count", return_value=16):
         with patch.dict(os.environ, {}, clear=True):
              with pytest.raises(RuntimeError) as excinfo:
-                 rhapsody.ResourceManager.get_instance("COBALT")
+                 rhapsody_rm.ResourceManager.get_instance("COBALT")
              
              assert "RM COBALT creation failed" in str(excinfo.value)
 
@@ -60,10 +60,10 @@ def test_lsf_init_hostfile(tmp_path):
     }
     
     with patch.dict(os.environ, env):
-        with patch("rhapsody.resource_manager.lsf.LSF._check_nodes") as mock_check:
+        with patch("rhapsody_rm.lsf.LSF._check_nodes") as mock_check:
             mock_check.side_effect = lambda nodes: nodes
             
-            rm = rhapsody.ResourceManager.get_instance("LSF")
+            rm = rhapsody_rm.ResourceManager.get_instance("LSF")
             assert len(rm.node_list) == 2 
             assert rm.info.cores_per_node == 2 
             assert rm.node_list[0].name == "nodeA"
@@ -85,10 +85,10 @@ def test_torque_init_nodefile(tmp_path):
     }
     
     with patch.dict(os.environ, env):
-        with patch("rhapsody.resource_manager.torque.Torque._check_nodes") as mock_check:
+        with patch("rhapsody_rm.torque.Torque._check_nodes") as mock_check:
             mock_check.side_effect = lambda nodes: nodes
             
-            rm = rhapsody.ResourceManager.get_instance("TORQUE")
+            rm = rhapsody_rm.ResourceManager.get_instance("TORQUE")
             assert len(rm.node_list) == 2
             assert rm.info.cores_per_node == 2
 
@@ -103,16 +103,16 @@ def test_pbspro_init_vnodes():
     env = {"PBS_JOBID": "777"}
     
     with patch.dict(os.environ, env):
-        with patch("rhapsody.resource_manager.pbspro.subprocess.run") as mock_run:
+        with patch("rhapsody_rm.pbspro.subprocess.run") as mock_run:
             mock_proc = MagicMock()
             mock_proc.stdout = qstat_output
             mock_proc.returncode = 0
             mock_run.return_value = mock_proc
             
-            with patch("rhapsody.resource_manager.pbspro.PBSPro._check_nodes") as mock_check:
+            with patch("rhapsody_rm.pbspro.PBSPro._check_nodes") as mock_check:
                  mock_check.side_effect = lambda nodes: nodes
                  
-                 rm = rhapsody.ResourceManager.get_instance("PBSPRO")
+                 rm = rhapsody_rm.ResourceManager.get_instance("PBSPRO")
                  assert len(rm.node_list) == 2
                  assert rm.info.cores_per_node == 4
                  assert rm.node_list[0].name == "node001"
@@ -130,10 +130,10 @@ def test_pbspro_init_fallback_nodefile(tmp_path):
     }
     
     with patch.dict(os.environ, env):
-        with patch("rhapsody.resource_manager.pbspro.subprocess.run", side_effect=ValueError("qstat failed parse")):
-            with patch("rhapsody.resource_manager.pbspro.PBSPro._check_nodes") as mock_check:
+        with patch("rhapsody_rm.pbspro.subprocess.run", side_effect=ValueError("qstat failed parse")):
+            with patch("rhapsody_rm.pbspro.PBSPro._check_nodes") as mock_check:
                 mock_check.side_effect = lambda nodes: nodes
-                rm = rhapsody.ResourceManager.get_instance("PBSPRO")
+                rm = rhapsody_rm.ResourceManager.get_instance("PBSPRO")
                 assert len(rm.node_list) == 2
                 assert rm.info.cores_per_node == 2 # derived from duplicates
 
@@ -143,9 +143,9 @@ def test_pbspro_init_fallback_nodefile(tmp_path):
 
 def test_check_nodes_ssh_failure():
     """Test _check_nodes removes nodes that fail SSH check."""
-    from rhapsody.resource_manager.base import Node
-    cfg = rhapsody.RMConfig(requested_nodes=2, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance("FORK", cfg=cfg)
+    from rhapsody_rm.base import Node
+    cfg = rhapsody_rm.RMConfig(requested_nodes=2, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance("FORK", cfg=cfg)
     
     rm.info.node_list = [
         Node(name="good_node", index=0, cores=1, rm_info=rm.info),
@@ -163,7 +163,7 @@ def test_check_nodes_ssh_failure():
             mock_ret.returncode = 0 
         return mock_ret
         
-    with patch("rhapsody.resource_manager.base.subprocess.run", side_effect=mock_subprocess_run):
+    with patch("rhapsody_rm.base.subprocess.run", side_effect=mock_subprocess_run):
         checked_nodes = rm._check_nodes(rm.info.node_list)
         
         assert len(checked_nodes) == 1
@@ -172,9 +172,9 @@ def test_check_nodes_ssh_failure():
 
 def test_check_nodes_all_fail():
     """Test _check_nodes returns empty list/error if all nodes fail."""
-    from rhapsody.resource_manager.base import Node
-    cfg = rhapsody.RMConfig(requested_nodes=1, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance("FORK", cfg=cfg)
+    from rhapsody_rm.base import Node
+    cfg = rhapsody_rm.RMConfig(requested_nodes=1, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance("FORK", cfg=cfg)
     rm.info.node_list = [
         Node(name="bad1", index=0, cores=1, rm_info=rm.info), 
         Node(name="bad2", index=1, cores=1, rm_info=rm.info)
@@ -183,7 +183,7 @@ def test_check_nodes_all_fail():
     mock_fail = MagicMock()
     mock_fail.returncode = 1
     
-    with patch("rhapsody.resource_manager.base.subprocess.run", return_value=mock_fail):
+    with patch("rhapsody_rm.base.subprocess.run", return_value=mock_fail):
         nodes = rm._check_nodes(rm.info.node_list)
         assert nodes == []
 
@@ -200,5 +200,5 @@ def test_heterogeneous_nodes_error(tmp_path):
     
     with patch.dict(os.environ, env):
         with pytest.raises(RuntimeError) as excinfo:
-             rhapsody.ResourceManager.get_instance("LSF")
+             rhapsody_rm.ResourceManager.get_instance("LSF")
         assert "RM LSF creation failed" in str(excinfo.value)

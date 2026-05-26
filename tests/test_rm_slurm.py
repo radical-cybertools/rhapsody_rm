@@ -5,7 +5,7 @@ import os
 from unittest.mock import MagicMock
 
 import pytest
-import rhapsody
+import rhapsody_rm
 
 
 def test_rm_slurm():
@@ -26,7 +26,7 @@ def test_rm_slurm():
                     key, value = line.strip().split("=", 1)
                     os.environ[key] = value
 
-            rm = rhapsody.ResourceManager.get_instance(name="SLURM")
+            rm = rhapsody_rm.ResourceManager.get_instance(name="SLURM")
 
             assert len(rm.node_list) == int(os.environ["SLURM_NNODES"])
 
@@ -53,7 +53,7 @@ def test_slurm_get_partition_env_returns_changed_vars():
                 key, value = line.strip().split("=", 1)
                 os.environ[key] = value
 
-        rm = rhapsody.ResourceManager.get_instance(name="SLURM")
+        rm = rhapsody_rm.ResourceManager.get_instance(name="SLURM")
 
         # Get a partition with 1 node (out of 2)
         node_list, env_changes = rm.get_partition("part1", 1)
@@ -89,7 +89,7 @@ def test_slurm_get_partition_env_no_change_when_same():
                 key, value = line.strip().split("=", 1)
                 os.environ[key] = value
 
-        rm = rhapsody.ResourceManager.get_instance(name="SLURM")
+        rm = rhapsody_rm.ResourceManager.get_instance(name="SLURM")
 
         # Get a partition with ALL nodes (2 nodes)
         node_list, env_changes = rm.get_partition("part1", 2)
@@ -123,7 +123,7 @@ def test_slurm_get_partition_env_only_existing_vars():
                 key, value = line.strip().split("=", 1)
                 os.environ[key] = value
 
-        rm = rhapsody.ResourceManager.get_instance(name="SLURM")
+        rm = rhapsody_rm.ResourceManager.get_instance(name="SLURM")
 
         # Call with env that only has SLURM_NNODES (not the nodelist vars)
         partial_env = {"SLURM_NNODES": "5", "SLURM_JOB_NUM_NODES": "5"}
@@ -157,7 +157,7 @@ def test_slurm_get_partition_env_empty_node_list():
                 key, value = line.strip().split("=", 1)
                 os.environ[key] = value
 
-        rm = rhapsody.ResourceManager.get_instance(name="SLURM")
+        rm = rhapsody_rm.ResourceManager.get_instance(name="SLURM")
 
         env_changes = rm.get_partition_env([], os.environ, part_id="test")
         assert env_changes == {}
@@ -179,7 +179,7 @@ def test_slurm_release_partition_env_noop():
                 key, value = line.strip().split("=", 1)
                 os.environ[key] = value
 
-        rm = rhapsody.ResourceManager.get_instance(name="SLURM")
+        rm = rhapsody_rm.ResourceManager.get_instance(name="SLURM")
 
         # Should not raise any errors
         rm.release_partition_env("nonexistent_partition")

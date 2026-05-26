@@ -11,10 +11,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from rhapsody.resource_manager.cobalt import Cobalt
-from rhapsody.resource_manager.lsf import LSF
-from rhapsody.resource_manager.pbspro import PBSPro
-from rhapsody.resource_manager.torque import Torque
+from rhapsody_rm.cobalt import Cobalt
+from rhapsody_rm.lsf import LSF
+from rhapsody_rm.pbspro import PBSPro
+from rhapsody_rm.torque import Torque
 
 
 def _make_mock_nodes(names: list[str]) -> list[MagicMock]:

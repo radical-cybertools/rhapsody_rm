@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 
 import pytest
-import rhapsody
+import rhapsody_rm
 
 
 def test_rm_base():
-    cfg = rhapsody.RMConfig(requested_nodes=3, fake_resources=True)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=3, fake_resources=True)
     with pytest.raises(NotImplementedError):
-        rhapsody.ResourceManager(cfg=cfg)
+        rhapsody_rm.ResourceManager(cfg=cfg)
 
 
 # -----------------------------------------------------------------------------
@@ -68,7 +68,7 @@ COMPACTIFY_TEST_CASES = [
 
 @pytest.mark.parametrize("input_hosts,expected", COMPACTIFY_TEST_CASES)
 def test_compactify_hostlist(input_hosts, expected):
-    result = rhapsody.ResourceManager.compactify_hostlist(input_hosts)
+    result = rhapsody_rm.ResourceManager.compactify_hostlist(input_hosts)
     assert result == expected
 
 
@@ -78,22 +78,22 @@ def test_compactify_expand_roundtrip(input_hosts, expected):
     if not input_hosts:
         return  # Skip empty list case
 
-    compacted = rhapsody.ResourceManager.compactify_hostlist(input_hosts)
-    expanded = rhapsody.ResourceManager.expand_hostlist(compacted)
+    compacted = rhapsody_rm.ResourceManager.compactify_hostlist(input_hosts)
+    expanded = rhapsody_rm.ResourceManager.expand_hostlist(compacted)
     assert expanded == sorted(set(input_hosts))
 
 
 def test_expand_hostlist_no_brackets():
     """Test that hostnames without brackets pass through unchanged."""
     hosts = ["plain-host", "another-host"]
-    result = rhapsody.ResourceManager.expand_hostlist(hosts)
+    result = rhapsody_rm.ResourceManager.expand_hostlist(hosts)
     assert result == sorted(hosts)
 
 
 def test_expand_hostlist_unsorted():
     """Test that sort=False preserves input order."""
     hosts = ["z-host[1,2]", "a-host[1,2]"]
-    result = rhapsody.ResourceManager.expand_hostlist(hosts, sort=False)
+    result = rhapsody_rm.ResourceManager.expand_hostlist(hosts, sort=False)
     assert result == ["z-host1", "z-host2", "a-host1", "a-host2"]
 
 
@@ -128,8 +128,8 @@ GET_HOSTLIST_TEST_CASES = [
 def test_get_hostlist(hoststring, expected):
     """Test get_hostlist parses hoststrings correctly."""
     # Need an RM instance to call non-static method
-    cfg = rhapsody.RMConfig(requested_nodes=1, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance(name="FORK", cfg=cfg)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=1, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance(name="FORK", cfg=cfg)
     result = rm.get_hostlist(hoststring)
     assert result == expected
 
@@ -156,16 +156,16 @@ GET_HOSTLIST_BY_RANGE_TEST_CASES = [
 @pytest.mark.parametrize("hoststring,prefix,width,expected", GET_HOSTLIST_BY_RANGE_TEST_CASES)
 def test_get_hostlist_by_range(hoststring, prefix, width, expected):
     """Test get_hostlist_by_range converts numeric ranges to hostnames."""
-    cfg = rhapsody.RMConfig(requested_nodes=1, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance(name="FORK", cfg=cfg)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=1, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance(name="FORK", cfg=cfg)
     result = rm.get_hostlist_by_range(hoststring, prefix, width)
     assert result == expected
 
 
 def test_get_hostlist_by_range_invalid_input():
     """Test get_hostlist_by_range rejects non-numeric input."""
-    cfg = rhapsody.RMConfig(requested_nodes=1, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance(name="FORK", cfg=cfg)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=1, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance(name="FORK", cfg=cfg)
     with pytest.raises(ValueError, match="non numeric"):
         rm.get_hostlist_by_range("abc", "host", 3)
 
@@ -176,8 +176,8 @@ def test_get_hostlist_by_range_invalid_input():
 
 def test_get_partition_returns_tuple():
     """Test get_partition returns (node_list, env_changes) tuple."""
-    cfg = rhapsody.RMConfig(requested_nodes=3, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance(name="FORK", cfg=cfg)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=3, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance(name="FORK", cfg=cfg)
 
     node_list, env_changes = rm.get_partition("part1", 2)
 
@@ -189,8 +189,8 @@ def test_get_partition_returns_tuple():
 
 def test_get_partition_with_custom_env():
     """Test get_partition accepts custom env dict."""
-    cfg = rhapsody.RMConfig(requested_nodes=3, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance(name="FORK", cfg=cfg)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=3, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance(name="FORK", cfg=cfg)
 
     custom_env = {"CUSTOM_VAR": "value"}
     node_list, env_changes = rm.get_partition("part1", 2, env=custom_env)
@@ -201,8 +201,8 @@ def test_get_partition_with_custom_env():
 
 def test_get_partition_zero_nodes():
     """Test get_partition with zero nodes returns empty tuple elements."""
-    cfg = rhapsody.RMConfig(requested_nodes=3, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance(name="FORK", cfg=cfg)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=3, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance(name="FORK", cfg=cfg)
 
     node_list, env_changes = rm.get_partition("part1", 0)
 
@@ -212,8 +212,8 @@ def test_get_partition_zero_nodes():
 
 def test_get_partition_env_base_returns_empty():
     """Test base class get_partition_env returns empty dict."""
-    cfg = rhapsody.RMConfig(requested_nodes=3, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance(name="FORK", cfg=cfg)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=3, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance(name="FORK", cfg=cfg)
 
     # Get some nodes first
     node_list, _ = rm.get_partition("part1", 2)
@@ -225,8 +225,8 @@ def test_get_partition_env_base_returns_empty():
 
 def test_release_partition_env_base_noop():
     """Test base class release_partition_env is a no-op."""
-    cfg = rhapsody.RMConfig(requested_nodes=3, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance(name="FORK", cfg=cfg)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=3, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance(name="FORK", cfg=cfg)
 
     # Should not raise any errors
     rm.release_partition_env("nonexistent_partition")
@@ -234,8 +234,8 @@ def test_release_partition_env_base_noop():
 
 def test_release_partition_cleans_up():
     """Test release_partition releases nodes."""
-    cfg = rhapsody.RMConfig(requested_nodes=3, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance(name="FORK", cfg=cfg)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=3, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance(name="FORK", cfg=cfg)
 
     # Get a partition
     node_list, _ = rm.get_partition("part1", 2)
@@ -260,8 +260,8 @@ def test_release_partition_cleans_up():
 def test_get_nodefile_path():
     """Test _get_nodefile_path returns expected path."""
     import os
-    cfg = rhapsody.RMConfig(requested_nodes=3, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance(name="FORK", cfg=cfg)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=3, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance(name="FORK", cfg=cfg)
 
     path = rm._get_nodefile_path("test_part")
     assert path == os.path.abspath("partition_test_part.nodes")
@@ -270,8 +270,8 @@ def test_get_nodefile_path():
 def test_write_and_remove_nodefile():
     """Test _write_nodefile and _remove_nodefile work correctly."""
     import os
-    cfg = rhapsody.RMConfig(requested_nodes=3, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance(name="FORK", cfg=cfg)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=3, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance(name="FORK", cfg=cfg)
 
     # Get some nodes
     node_list, _ = rm.get_partition("test_nodefile", 2)
@@ -297,8 +297,8 @@ def test_write_and_remove_nodefile():
 
 def test_remove_nodefile_nonexistent():
     """Test _remove_nodefile handles nonexistent files gracefully."""
-    cfg = rhapsody.RMConfig(requested_nodes=3, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance(name="FORK", cfg=cfg)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=3, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance(name="FORK", cfg=cfg)
 
     # Should not raise any errors
     rm._remove_nodefile("nonexistent_partition")
@@ -310,7 +310,7 @@ def test_remove_nodefile_nonexistent():
 
 def test_node_requires_cores_without_rm_info():
     """Test Node raises ValueError when cores not provided and no rm_info."""
-    from rhapsody.resource_manager.base import Node
+    from rhapsody_rm.base import Node
 
     with pytest.raises(ValueError, match="cores must be provided"):
         Node(name="test", index=0, gpus=1)
@@ -318,7 +318,7 @@ def test_node_requires_cores_without_rm_info():
 
 def test_node_requires_gpus_without_rm_info():
     """Test Node raises ValueError when gpus not provided and no rm_info."""
-    from rhapsody.resource_manager.base import Node
+    from rhapsody_rm.base import Node
 
     with pytest.raises(ValueError, match="gpus must be provided"):
         Node(name="test", index=0, cores=4)
@@ -326,8 +326,8 @@ def test_node_requires_gpus_without_rm_info():
 
 def test_node_partition_id_double_assignment():
     """Test Node raises ValueError when assigning partition_id twice."""
-    cfg = rhapsody.RMConfig(requested_nodes=1, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance(name="FORK", cfg=cfg)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=1, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance(name="FORK", cfg=cfg)
 
     # Get a real node from the RM
     node = rm.node_list[0]
@@ -342,8 +342,8 @@ def test_node_partition_id_double_assignment():
 
 def test_node_partition_id_can_be_cleared():
     """Test Node partition_id can be set to None."""
-    cfg = rhapsody.RMConfig(requested_nodes=1, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance(name="FORK", cfg=cfg)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=1, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance(name="FORK", cfg=cfg)
 
     node = rm.node_list[0]
     node.partition_id = "part1"
@@ -357,8 +357,8 @@ def test_node_partition_id_can_be_cleared():
 
 def test_get_partition_insufficient_nodes():
     """Test get_partition raises RuntimeError when not enough nodes."""
-    cfg = rhapsody.RMConfig(requested_nodes=2, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance(name="FORK", cfg=cfg)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=2, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance(name="FORK", cfg=cfg)
 
     with pytest.raises(RuntimeError, match="not enough free nodes"):
         rm.get_partition("part1", 5)  # Request more than available
@@ -370,8 +370,8 @@ def test_get_partition_insufficient_nodes():
 
 def test_get_instance_with_explicit_name():
     """Test get_instance with explicit RM name."""
-    cfg = rhapsody.RMConfig(requested_nodes=1, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance(name="FORK", cfg=cfg)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=1, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance(name="FORK", cfg=cfg)
 
     assert rm is not None
     assert len(rm.node_list) == 1
@@ -379,10 +379,10 @@ def test_get_instance_with_explicit_name():
 
 def test_get_instance_unknown_rm_raises():
     """Test get_instance raises RuntimeError for unknown RM name."""
-    cfg = rhapsody.RMConfig(requested_nodes=1, fake_resources=True)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=1, fake_resources=True)
 
     with pytest.raises(RuntimeError, match="no such ResourceManager"):
-        rhapsody.ResourceManager.get_instance(name="NONEXISTENT_RM", cfg=cfg)
+        rhapsody_rm.ResourceManager.get_instance(name="NONEXISTENT_RM", cfg=cfg)
 
 
 # -----------------------------------------------------------------------------
@@ -391,8 +391,8 @@ def test_get_instance_unknown_rm_raises():
 
 def test_parse_nodefile_basic(tmp_path):
     """Test _parse_nodefile parses a simple nodefile."""
-    cfg = rhapsody.RMConfig(requested_nodes=1, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance(name="FORK", cfg=cfg)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=1, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance(name="FORK", cfg=cfg)
 
     # Create a test nodefile
     nodefile = tmp_path / "nodefile"
@@ -404,8 +404,8 @@ def test_parse_nodefile_basic(tmp_path):
 
 def test_parse_nodefile_with_duplicates(tmp_path):
     """Test _parse_nodefile handles duplicate entries."""
-    cfg = rhapsody.RMConfig(requested_nodes=1, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance(name="FORK", cfg=cfg)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=1, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance(name="FORK", cfg=cfg)
 
     # Create nodefile with duplicates (PBS-style, one entry per slot)
     nodefile = tmp_path / "nodefile"
@@ -417,8 +417,8 @@ def test_parse_nodefile_with_duplicates(tmp_path):
 
 def test_parse_nodefile_with_cpn(tmp_path):
     """Test _parse_nodefile with explicit cores_per_node."""
-    cfg = rhapsody.RMConfig(requested_nodes=1, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance(name="FORK", cfg=cfg)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=1, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance(name="FORK", cfg=cfg)
 
     nodefile = tmp_path / "nodefile"
     nodefile.write_text("node1\nnode2\n")
@@ -430,8 +430,8 @@ def test_parse_nodefile_with_cpn(tmp_path):
 
 def test_parse_nodefile_nonexistent():
     """Test _parse_nodefile returns empty list for nonexistent file."""
-    cfg = rhapsody.RMConfig(requested_nodes=1, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance(name="FORK", cfg=cfg)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=1, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance(name="FORK", cfg=cfg)
 
     nodes = rm._parse_nodefile("/nonexistent/nodefile")
     assert nodes == []
@@ -439,8 +439,8 @@ def test_parse_nodefile_nonexistent():
 
 def test_parse_nodefile_empty(tmp_path):
     """Test _parse_nodefile handles empty file."""
-    cfg = rhapsody.RMConfig(requested_nodes=1, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance(name="FORK", cfg=cfg)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=1, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance(name="FORK", cfg=cfg)
 
     nodefile = tmp_path / "nodefile"
     nodefile.write_text("")
@@ -455,8 +455,8 @@ def test_parse_nodefile_empty(tmp_path):
 
 def test_get_cores_per_node_uniform():
     """Test _get_cores_per_node with uniform node list."""
-    cfg = rhapsody.RMConfig(requested_nodes=1, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance(name="FORK", cfg=cfg)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=1, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance(name="FORK", cfg=cfg)
 
     nodes = [("node1", 4), ("node2", 4), ("node3", 4)]
     cpn = rm._get_cores_per_node(nodes)
@@ -465,8 +465,8 @@ def test_get_cores_per_node_uniform():
 
 def test_get_cores_per_node_non_uniform():
     """Test _get_cores_per_node raises ValueError for non-uniform list."""
-    cfg = rhapsody.RMConfig(requested_nodes=1, fake_resources=True)
-    rm = rhapsody.ResourceManager.get_instance(name="FORK", cfg=cfg)
+    cfg = rhapsody_rm.RMConfig(requested_nodes=1, fake_resources=True)
+    rm = rhapsody_rm.ResourceManager.get_instance(name="FORK", cfg=cfg)
 
     nodes = [("node1", 4), ("node2", 8), ("node3", 4)]
 
